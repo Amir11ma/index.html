@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+  <meta charset="UTF-8">
+  <title>سازنده ربات روبیکا</title>
+  <style>
+    body {
+      font-family: Tahoma, sans-serif;
+      background: #f5f5f5;
+      padding: 20px;
+      direction: rtl;
+      text-align: right;
+    }
+    h1 {
+      color: #444;
+    }
+    .section {
+      background: white;
+      padding: 15px;
+      margin: 15px 0;
+      border-radius: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    label {
+      font-weight: bold;
+      margin-top: 10px;
+      display: block;
+    }
+    input {
+      padding: 7px;
+      width: 90%;
+      margin: 5px 0;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      background: #4CAF50;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #45a049;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🤖 سازنده ربات روبیکا</h1>
+
+  <div class="section">
+    <label>متن استارت:</label>
+    <input type="text" id="start_text" placeholder="سلام! خوش اومدی 🌹">
+  </div>
+
+  <div class="section">
+    <h3>➕ کلمات کلیدی</h3>
+    <div id="keywords_area">
+      <input type="text" placeholder="کلمه کلیدی">
+      <input type="text" placeholder="پاسخ">
+    </div>
+    <button onclick="addKeyword()">افزودن کلمه کلیدی</button>
+  </div>
+
+  <div class="section">
+    <h3>➕ دکمه‌ها</h3>
+    <div id="buttons_area">
+      <input type="text" placeholder="متن دکمه">
+      <input type="text" placeholder="پاسخ دکمه">
+    </div>
+    <button onclick="addButton()">افزودن دکمه</button>
+  </div>
+
+  <button onclick="generateCode()">📥 تولید کد پایتون</button>
+
+  <script>
+    function addKeyword() {
+      let area = document.getElementById("keywords_area");
+      let k = document.createElement("input");
+      let r = document.createElement("input");
+      k.placeholder = "کلمه کلیدی";
+      r.placeholder = "پاسخ";
+      area.appendChild(document.createElement("br"));
+      area.appendChild(k);
+      area.appendChild(r);
+    }
+
+    function addButton() {
+      let area = document.getElementById("buttons_area");
+      let b = document.createElement("input");
+      let r = document.createElement("input");
+      b.placeholder = "متن دکمه";
+      r.placeholder = "پاسخ دکمه";
+      area.appendChild(document.createElement("br"));
+      area.appendChild(b);
+      area.appendChild(r);
+    }
+
+    function generateCode() {
+      let start_text = document.getElementById("start_text").value || "سلام! خوش اومدی 🌹";
+      let keywords_inputs = document.getElementById("keywords_area").getElementsByTagName("input");
+      let buttons_inputs = document.getElementById("buttons_area").getElementsByTagName("input");
+
+      let keywords = [];
+      for (let i=0; i<keywords_inputs.length; i+=2) {
+        if (keywords_inputs[i].value.trim()) {
+          keywords.push([keywords_inputs[i].value, keywords_inputs[i+1].value]);
+        }
+      }
+
+      let buttons = [];
+      for (let i=0; i<buttons_inputs.length; i+=2) {
+        if (buttons_inputs[i].value.trim()) {
+          buttons.push([buttons_inputs[i].value, buttons_inputs[i+1].value]);
+        }
+      }
+
+      let code = `from rubka import Robot
+from rubka.context import Message
+from rubka.keypad import ChatKeypadBuilder
+
+TOKEN = "TOKEN_HERE"
+bot = Robot(TOKEN)
+
+def main_kb():
+    kb = ChatKeypadBuilder()\n`;
+
+      buttons.forEach((b,i)=>{
+        code += `    kb.row(kb.button("btn${i}", "${b[0]}"))\n`;
+      });
+
+      code += `    return kb.build(resize_keyboard=True)\n\n`;
+
+      code += `@bot.on_message()
+def handler(bot_obj, message: Message):
+    text = (message.text or "").strip()
+
+    if text == "/start":
+        message.reply_keypad("${start_text}", keypad=main_kb())
+        return\n\n`;
+
+      keywords.forEach(k=>{
+        code += `    if text == "${k[0]}":
+        message.reply("${k[1]}")
+        return\n\n`;
+      });
+
+      buttons.forEach(b=>{
+        code += `    if text == "${b[0]}":
+        message.reply("${b[1]}")
+        return\n\n`;
+      });
+
+      code += `    message.reply("❗ من اینو بلد نیستم!")\n\n`;
+      code += `if __name__ == "__main__":
+    print("🚀 Bot running...")
+    bot.run()\n`;
+
+      let blob = new Blob([code], {type: "text/x-python"});
+      let link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "bot.py";
+      link.click();
+    }
+  </script>
+
+</body>
+</html>
