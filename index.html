@@ -1,171 +1,373 @@
 <!DOCTYPE html>
 <html lang="fa">
 <head>
-  <meta charset="UTF-8">
-  <title>سازنده ربات روبیکا</title>
-  <style>
-    body {
-      font-family: Tahoma, sans-serif;
-      background: #f5f5f5;
-      padding: 20px;
-      direction: rtl;
-      text-align: right;
-    }
-    h1 {
-      color: #444;
-    }
-    .section {
-      background: white;
-      padding: 15px;
-      margin: 15px 0;
-      border-radius: 10px;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-    }
-    label {
-      font-weight: bold;
-      margin-top: 10px;
-      display: block;
-    }
-    input {
-      padding: 7px;
-      width: 90%;
-      margin: 5px 0;
-      border: 1px solid #ccc;
-      border-radius: 5px;
-    }
-    button {
-      padding: 10px 20px;
-      border: none;
-      border-radius: 5px;
-      background: #4CAF50;
-      color: white;
-      font-size: 16px;
-      cursor: pointer;
-    }
-    button:hover {
-      background: #45a049;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دوز حرفه‌ای موبایلی</title>
+<style>
+body { font-family: Tahoma,sans-serif; margin:0; padding:0; background: linear-gradient(135deg,#a1c4fd,#c2e9fb); display:flex; justify-content:center; align-items:center; min-height:100vh; }
+.container { display:none; flex-direction:column; justify-content:center; align-items:center; width:100%; padding:20px; }
+h1 { color:#fff; text-shadow:0 2px 5px rgba(0,0,0,0.3); margin-bottom:20px; text-align:center; }
+input { padding:10px; font-size:18px; border-radius:10px; border:2px solid #2196F3; margin-bottom:20px; width:80%; max-width:300px; }
+button { margin:10px; padding:15px 25px; font-size:18px; border:none; border-radius:15px; background:#2196F3; color:#fff; width:80%; max-width:300px; transition:0.3s; cursor:pointer; }
+button:hover { background:#1976D2; transform: scale(1.05); }
+#board { display:grid; grid-template-columns:repeat(3,100px); grid-gap:10px; margin:20px auto; }
+.cell { width:100px; height:100px; font-size:50px; display:flex; justify-content:center; align-items:center; background:#fff; border-radius:15px; box-shadow:0 5px 15px rgba(0,0,0,0.3); cursor:pointer; transition:0.3s; }
+.cell:hover { transform: scale(1.1) rotate(3deg); background:#e0f7fa; }
+#turnMsg { font-size:20px; margin:10px; color:#fff; font-weight:bold; text-align:center; }
+#result { font-size:28px; margin:20px; color:#4caf50; animation: glow 1s infinite alternate; text-align:center; }
+@keyframes glow { from {text-shadow:0 0 5px #00ff00;} to {text-shadow:0 0 20px #00ff00;} }
+#waitingMsg { font-size:18px; color:#fff; animation: pulse 1.5s infinite; text-align:center; }
+@keyframes pulse { 0% {opacity:0.5;} 50% {opacity:1;} 100% {opacity:0.5;} }
+.leaderboard { background:rgba(255,255,255,0.9); border-radius:15px; padding:20px; margin:20px; width:80%; max-width:400px; box-shadow:0 5px 15px rgba(0,0,0,0.3); }
+.leaderboard h2 { color:#2196F3; text-align:center; margin-bottom:15px; }
+.leaderboard-item { display:flex; justify-content:space-between; padding:10px; border-bottom:1px solid #eee; }
+.leaderboard-item:last-child { border-bottom:none; }
+.player-name { font-weight:bold; color:#333; }
+.player-score { color:#4caf50; font-weight:bold; }
+.mode-buttons { display:flex; flex-direction:column; align-items:center; width:100%; }
+.mode-title { color:#fff; font-size:24px; margin:20px 0 10px; text-shadow:0 2px 5px rgba(0,0,0,0.3); }
+</style>
 </head>
 <body>
 
-  <h1>🤖 سازنده ربات روبیکا</h1>
+<!-- صفحه ورود اسم -->
+<div id="lobby" class="container" style="display:flex;">
+<h1>دوز حرفه‌ای موبایلی</h1>
+<input type="text" id="playerName" placeholder="اسم خود را وارد کنید" onkeypress="handleEnterKey(event)">
+<button onclick="showGameOptions()">ادامه</button>
+</div>
 
-  <div class="section">
-    <label>متن استارت:</label>
-    <input type="text" id="start_text" placeholder="سلام! خوش اومدی 🌹">
-  </div>
+<!-- صفحه اصلی منو -->
+<div id="mainMenu" class="container">
+<h1>به بازی دوز خوش آمدید!</h1>
+<div class="mode-buttons">
+    <div class="mode-title">انتخاب نوع بازی</div>
+    <button onclick="showGameOptions()">شروع بازی جدید</button>
+    <button onclick="showLeaderboard()">جدول برترین‌ها</button>
+</div>
+</div>
 
-  <div class="section">
-    <h3>➕ کلمات کلیدی</h3>
-    <div id="keywords_area">
-      <input type="text" placeholder="کلمه کلیدی">
-      <input type="text" placeholder="پاسخ">
-    </div>
-    <button onclick="addKeyword()">افزودن کلمه کلیدی</button>
-  </div>
+<!-- صفحه انتخاب نوع بازی -->
+<div id="gameOptions" class="container">
+<h1>نوع بازی را انتخاب کنید</h1>
+<div class="mode-buttons">
+    <button onclick="startSinglePlayer()">بازی با ربات</button>
+    <button onclick="startTwoPlayers()">دو نفره روی یک گوشی</button>
+    <button onclick="startOnline()">حریف شانسی آنلاین</button>
+</div>
+</div>
 
-  <div class="section">
-    <h3>➕ دکمه‌ها</h3>
-    <div id="buttons_area">
-      <input type="text" placeholder="متن دکمه">
-      <input type="text" placeholder="پاسخ دکمه">
-    </div>
-    <button onclick="addButton()">افزودن دکمه</button>
-  </div>
+<!-- صفحه جدول برترین‌ها -->
+<div id="leaderboard" class="container">
+<h1>جدول برترین‌ها</h1>
+<div class="leaderboard">
+    <h2>بازی با ربات</h2>
+    <div id="singleLeaderboard"></div>
+</div>
+<div class="leaderboard">
+    <h2>بازی دو نفره</h2>
+    <div id="twoPlayerLeaderboard"></div>
+</div>
+<div class="leaderboard">
+    <h2>بازی آنلاین</h2>
+    <div id="onlineLeaderboard"></div>
+</div>
+<button onclick="showMainMenu()">بازگشت به منو</button>
+</div>
 
-  <button onclick="generateCode()">📥 تولید کد پایتون</button>
+<!-- صفحه انتظار حریف آنلاین -->
+<div id="waiting" class="container">
+<h1>در حال پیدا کردن حریف...</h1>
+<p id="waitingMsg">صبر کنید تا حریف آنلاین شود</p>
+</div>
 
-  <script>
-    function addKeyword() {
-      let area = document.getElementById("keywords_area");
-      let k = document.createElement("input");
-      let r = document.createElement("input");
-      k.placeholder = "کلمه کلیدی";
-      r.placeholder = "پاسخ";
-      area.appendChild(document.createElement("br"));
-      area.appendChild(k);
-      area.appendChild(r);
+<!-- صفحه بازی -->
+<div id="game" class="container">
+<h1>تخته دوز</h1>
+<div id="turnMsg"></div>
+<div id="board"></div>
+</div>
+
+<!-- صفحه پایان بازی -->
+<div id="gameOver" class="container">
+<h1 id="result"></h1>
+<button onclick="showMainMenu()">بازگشت به منو</button>
+</div>
+
+<script>
+// ====== مدیریت وضعیت‌ها ======
+let player = {name:"", symbol:""};
+let board = ["","","","","","","","",""];
+let myTurn = false;
+let gameId = "";
+let gameMode = "";
+let currentSymbol = "X";
+
+// ====== جدول برترین‌ها ======
+let leaderboards = {
+    single: JSON.parse(localStorage.getItem('singleLeaderboard')) || [],
+    twoPlayer: JSON.parse(localStorage.getItem('twoPlayerLeaderboard')) || [],
+    online: JSON.parse(localStorage.getItem('onlineLeaderboard')) || []
+};
+
+// ====== توابع نمایش صفحات ======
+function showPage(id){ 
+    document.querySelectorAll('.container').forEach(c=>c.style.display='none'); 
+    document.getElementById(id).style.display='flex'; 
+}
+
+function handleEnterKey(event) {
+    if (event.key === 'Enter') {
+        showGameOptions();
     }
+}
 
-    function addButton() {
-      let area = document.getElementById("buttons_area");
-      let b = document.createElement("input");
-      let r = document.createElement("input");
-      b.placeholder = "متن دکمه";
-      r.placeholder = "پاسخ دکمه";
-      area.appendChild(document.createElement("br"));
-      area.appendChild(b);
-      area.appendChild(r);
+function showGameOptions(){ 
+    const name = document.getElementById('playerName').value.trim();
+    if(!name) {
+        alert("اسم خود را وارد کنید");
+        return;
     }
+    player.name = name;
+    localStorage.setItem('playerName', name); // ذخیره نام کاربر
+    showPage('gameOptions');
+}
 
-    function generateCode() {
-      let start_text = document.getElementById("start_text").value || "سلام! خوش اومدی 🌹";
-      let keywords_inputs = document.getElementById("keywords_area").getElementsByTagName("input");
-      let buttons_inputs = document.getElementById("buttons_area").getElementsByTagName("input");
+function showMainMenu() {
+    showPage('mainMenu');
+}
 
-      let keywords = [];
-      for (let i=0; i<keywords_inputs.length; i+=2) {
-        if (keywords_inputs[i].value.trim()) {
-          keywords.push([keywords_inputs[i].value, keywords_inputs[i+1].value]);
+function showLeaderboard() {
+    updateLeaderboardDisplay();
+    showPage('leaderboard');
+}
+
+// ====== ساخت تخته ======
+function createBoard(){ 
+    const boardDiv = document.getElementById('board'); 
+    boardDiv.innerHTML="";
+    for(let i=0;i<9;i++){ 
+        const cell = document.createElement('div'); 
+        cell.className="cell"; 
+        cell.id=i; 
+        cell.addEventListener('click',()=>cellClick(i)); 
+        boardDiv.appendChild(cell); 
+    } 
+}
+createBoard();
+
+function updateBoard(){ 
+    board.forEach((v,i)=>{ 
+        const cell=document.getElementById(i); 
+        cell.textContent=v; 
+        if(v) cell.style.transform="scale(1.2)"; 
+        else cell.style.transform="scale(1)";
+    });
+}
+
+// ====== بررسی برنده ======
+function checkWinner(){
+    const winComb=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    let winner=null;
+    for(let c of winComb){ 
+        if(board[c[0]] && board[c[0]]===board[c[1]] && board[c[0]]===board[c[2]]) 
+            winner=board[c[0]]; 
+    }
+    if(!winner && !board.includes("")) winner="draw";
+    if(winner) handleWinner(winner);
+    return winner;
+}
+
+// ====== پایان بازی و مدیریت امتیازات ======
+function handleWinner(winner){
+    let resultText = "";
+    
+    if(winner!=="draw"){
+        if(gameMode === "single") {
+            if(winner === player.symbol) {
+                resultText = "شما برنده شدید! 🎉";
+                updateLeaderboard('single', player.name, 1);
+            } else {
+                resultText = "ربات برنده شد! 🤖";
+            }
+        } else if(gameMode === "two") {
+            resultText = `بازیکن ${winner} برنده شد! 🏆`;
+            updateLeaderboard('twoPlayer', `بازیکن ${winner}`, 1);
+        } else {
+            resultText = winner === player.symbol ? "شما برنده شدید! 🎉" : "بازنده شدید!";
+            if(winner === player.symbol) {
+                updateLeaderboard('online', player.name, 1);
+            }
         }
-      }
-
-      let buttons = [];
-      for (let i=0; i<buttons_inputs.length; i+=2) {
-        if (buttons_inputs[i].value.trim()) {
-          buttons.push([buttons_inputs[i].value, buttons_inputs[i+1].value]);
-        }
-      }
-
-      let code = `from rubka import Robot
-from rubka.context import Message
-from rubka.keypad import ChatKeypadBuilder
-
-TOKEN = "TOKEN_HERE"
-bot = Robot(TOKEN)
-
-def main_kb():
-    kb = ChatKeypadBuilder()\n`;
-
-      buttons.forEach((b,i)=>{
-        code += `    kb.row(kb.button("btn${i}", "${b[0]}"))\n`;
-      });
-
-      code += `    return kb.build(resize_keyboard=True)\n\n`;
-
-      code += `@bot.on_message()
-def handler(bot_obj, message: Message):
-    text = (message.text or "").strip()
-
-    if text == "/start":
-        message.reply_keypad("${start_text}", keypad=main_kb())
-        return\n\n`;
-
-      keywords.forEach(k=>{
-        code += `    if text == "${k[0]}":
-        message.reply("${k[1]}")
-        return\n\n`;
-      });
-
-      buttons.forEach(b=>{
-        code += `    if text == "${b[0]}":
-        message.reply("${b[1]}")
-        return\n\n`;
-      });
-
-      code += `    message.reply("❗ من اینو بلد نیستم!")\n\n`;
-      code += `if __name__ == "__main__":
-    print("🚀 Bot running...")
-    bot.run()\n`;
-
-      let blob = new Blob([code], {type: "text/x-python"});
-      let link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = "bot.py";
-      link.click();
+    } else {
+        resultText = "بازی مساوی شد! 🤝";
     }
-  </script>
+    
+    document.getElementById('result').textContent = resultText;
+    showPage('gameOver');
+}
 
+// ====== به‌روزرسانی جدول برترین‌ها ======
+function updateLeaderboard(mode, playerName, score) {
+    let leaderboard = leaderboards[mode];
+    let existingPlayer = leaderboard.find(p => p.name === playerName);
+    
+    if(existingPlayer) {
+        existingPlayer.score += score;
+    } else {
+        leaderboard.push({name: playerName, score: score});
+    }
+    
+    // مرتب‌سازی بر اساس امتیاز
+    leaderboard.sort((a, b) => b.score - a.score);
+    
+    // ذخیره در localStorage
+    localStorage.setItem(mode + 'Leaderboard', JSON.stringify(leaderboard));
+}
+
+function updateLeaderboardDisplay() {
+    // برترین‌های بازی با ربات
+    const singleLB = document.getElementById('singleLeaderboard');
+    singleLB.innerHTML = leaderboards.single.slice(0, 5).map((player, index) => `
+        <div class="leaderboard-item">
+            <span class="player-name">${index + 1}. ${player.name}</span>
+            <span class="player-score">${player.score} 🏆</span>
+        </div>
+    `).join('') || '<div style="text-align:center; color:#666;">هنوز رکوردی ثبت نشده</div>';
+
+    // برترین‌های بازی دو نفره
+    const twoPlayerLB = document.getElementById('twoPlayerLeaderboard');
+    twoPlayerLB.innerHTML = leaderboards.twoPlayer.slice(0, 5).map((player, index) => `
+        <div class="leaderboard-item">
+            <span class="player-name">${index + 1}. ${player.name}</span>
+            <span class="player-score">${player.score} 🏆</span>
+        </div>
+    `).join('') || '<div style="text-align:center; color:#666;">هنوز رکوردی ثبت نشده</div>';
+
+    // برترین‌های بازی آنلاین
+    const onlineLB = document.getElementById('onlineLeaderboard');
+    onlineLB.innerHTML = leaderboards.online.slice(0, 5).map((player, index) => `
+        <div class="leaderboard-item">
+            <span class="player-name">${index + 1}. ${player.name}</span>
+            <span class="player-score">${player.score} 🏆</span>
+        </div>
+    `).join('') || '<div style="text-align:center; color:#666;">هنوز رکوردی ثبت نشده</div>';
+}
+
+// ====== بازی تک نفره با ربات ======
+function startSinglePlayer(){
+    gameMode="single";
+    player.symbol="X"; 
+    myTurn=true;
+    board=["","","","","","","","",""];
+    showPage('game');
+    updateBoard();
+    document.getElementById('turnMsg').textContent = "نوبت شماست!";
+}
+
+// ====== بازی دو نفره ======
+function startTwoPlayers(){
+    gameMode="two";
+    currentSymbol="X";
+    board=["","","","","","","","",""];
+    showPage('game');
+    updateBoard();
+    document.getElementById('turnMsg').textContent = `نوبت بازیکن ${currentSymbol}`;
+}
+
+// ====== بازی آنلاین ======
+function startOnline(){
+    gameMode="online";
+    player.symbol="X"; 
+    myTurn=true;
+    board=["","","","","","","","",""];
+    showPage('game');
+    updateBoard();
+    document.getElementById('turnMsg').textContent = "شما X هستید - منتظر حریف...";
+    
+    // شبیه‌سازی بازی آنلاین
+    setTimeout(() => {
+        document.getElementById('turnMsg').textContent = "نوبت شماست!";
+        // در حالت واقعی اینجا باید به سرور متصل شوید
+    }, 2000);
+}
+
+// ====== تعامل با تخته ======
+function cellClick(i){
+    if(board[i]!=="") return;
+    
+    if(gameMode==="single"){
+        if(myTurn){ 
+            board[i]=player.symbol; 
+            myTurn=false; 
+            updateBoard(); 
+            document.getElementById('turnMsg').textContent = "نوبت ربات";
+            let winner = checkWinner(); 
+            if(!winner && !myTurn) setTimeout(robotMove,500); 
+        }
+    } else if(gameMode==="two"){
+        board[i]=currentSymbol; 
+        updateBoard(); 
+        let winner = checkWinner();
+        if(!winner) {
+            currentSymbol=currentSymbol==="X"?"O":"X";
+            document.getElementById('turnMsg').textContent = `نوبت بازیکن ${currentSymbol}`;
+        }
+    } else if(gameMode==="online"){
+        if(myTurn){ 
+            board[i]=player.symbol; 
+            myTurn=false; 
+            updateBoard(); 
+            document.getElementById('turnMsg').textContent = "نوبت حریف";
+            let winner = checkWinner(); 
+            if(!winner) {
+                // شبیه‌سازی حرکت حریف آنلاین
+                setTimeout(onlineOpponentMove, 1000);
+            }
+        }
+    }
+}
+
+// ====== حرکت ربات ======
+function robotMove(){
+    const empty = board.map((v,i)=>v===""?i:-1).filter(v=>v!==-1);
+    if(empty.length===0) return;
+    const move = empty[Math.floor(Math.random()*empty.length)];
+    board[move] = "O";
+    myTurn = true;
+    updateBoard();
+    document.getElementById('turnMsg').textContent = "نوبت شماست!";
+    checkWinner();
+}
+
+// ====== حرکت حریف آنلاین (شبیه‌سازی) ======
+function onlineOpponentMove(){
+    const empty = board.map((v,i)=>v===""?i:-1).filter(v=>v!==-1);
+    if(empty.length===0) return;
+    const move = empty[Math.floor(Math.random()*empty.length)];
+    board[move] = "O";
+    myTurn = true;
+    updateBoard();
+    document.getElementById('turnMsg').textContent = "نوبت شماست!";
+    checkWinner();
+}
+
+// ====== مقداردهی اولیه ======
+window.onload = function() {
+    // اگر نام کاربر از قبل ذخیره شده، مستقیماً به منو برو
+    const savedName = localStorage.getItem('playerName');
+    if(savedName) {
+        player.name = savedName;
+        document.getElementById('playerName').value = savedName;
+        showPage('mainMenu');
+    } else {
+        showPage('lobby');
+    }
+    
+    // بارگذاری جدول برترین‌ها
+    updateLeaderboardDisplay();
+}
+</script>
 </body>
 </html>
